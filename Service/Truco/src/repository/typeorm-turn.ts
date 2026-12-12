@@ -4,7 +4,6 @@ import { makeTypeOrmSqliteConnection } from '@app/repository/typeorm-data-source
 import { TurnRepository, turns } from "@app/repository/turn";
 import { fromDatabase as fromDatabaseRound } from "@app/repository/typeorm-round";
 import { turnsModel } from "@app/repository/typeorm-turn-model";
-import { fromDatabase as fromDatabaseUser } from "@app/repository/typeorm-user";
 import { Logger } from '@app/util/logger';
 
 export function fromDatabase(model: turnsModel): turns {
@@ -12,7 +11,7 @@ export function fromDatabase(model: turnsModel): turns {
     id: model.id,
     round: fromDatabaseRound(model.round!),
     seq: model.seq!,
-    player: fromDatabaseUser(model.player!),
+    player: model.player!,
     cardOrAction: model.cardOrAction!,
     when: model.when!,
   };

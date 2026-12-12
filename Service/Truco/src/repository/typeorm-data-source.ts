@@ -1,19 +1,17 @@
 import { AbstractLogger, DataSource, LogLevel, LogMessage, QueryRunner } from 'typeorm';
 
 import { gamesModel } from '@app/repository/typeorm-game-model';
-import { preAuthGamesModel } from '@app/repository/typeorm-pre-auth-games-model';
 import { roundsModel } from '@app/repository/typeorm-round-model';
 import { turnsModel } from '@app/repository/typeorm-turn-model';
-import { usersModel } from '@app/repository/typeorm-users-model';
 import { Logger } from '@app/util/logger';
 
 export function makeTypeOrmSqliteConnection(logger?: Logger): DataSource {
   const conection = new DataSource({
     type: 'better-sqlite3',
-    database: './rec/bd/db.sqlite3',
+    database: './rec/bd/data.db',
     //synchronize: true,
     logger: logger ? new MyCustomLogger(logger!) : undefined,
-    entities: [usersModel, gamesModel, roundsModel, turnsModel, preAuthGamesModel],
+    entities: [gamesModel, roundsModel, turnsModel],
   });
 
   return conection;

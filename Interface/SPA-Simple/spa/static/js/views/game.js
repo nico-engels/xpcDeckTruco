@@ -151,8 +151,36 @@ export default class extends AbstractView {
 
   async consumeApi(url, requestCfg) {
 
+    if (this.expiresIn < new Date()) {
+      const refreshReq = await fetch(
+        '/api-truco/auth/refresh', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.jwtToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            refreshToken: this.refreshToken,
+          }),
+        },
+      );
+
+      if (refreshReq.status === 200) {
+        const refreshResp = await refreshReq.json();
+
+        sessionStorage.setItem('jwtToken', refreshResp.data.accessToken);
+        sessionStorage.setItem('expireInToken', refreshResp.data.expiresIn);
+        this.jwtToken = refreshResp.data.accessToken;
+        this.expiresIn = refreshResp.data.expiresIn;
+      }
+    }
+
     if (!requestCfg) {
       requestCfg = { method: 'GET' };
+    }
+
+    if (!requestCfg.headers) {
+      requestCfg.headers = { };
     }
 
     if (this.jwtToken) {
@@ -167,13 +195,23 @@ export default class extends AbstractView {
     const resp = await req.text();
 
     if (req.status === 401 || req.status === 403 || req.status === 404 || req.status === 409) {
-      document.getElementById('msg_text').value = `> ${JSON.parse(resp).message}\n${document.getElementById('msg_text').value}`;
-      throw JSON.parse(resp).message;
+      const msg = resp !== '' ? this.translateBr(JSON.parse(resp).data.message) : 'Erro (1)';
+      document.getElementById('msg_text').value = `> ${msg}\n${document.getElementById('msg_text').value}`;
+      throw msg;
     } else if (req.status === 200) {
-      return JSON.parse(resp);
+      return JSON.parse(resp).data;
     }
 
     throw 'err';
+  }
+
+  translateBr(phrase) {
+    switch (phrase) {
+      case 'Not your turn!':          return 'Não é sua vez!';
+      case 'Round already finished!': return 'Turno já finalizado!';
+    }
+
+    return 'Error 2';
   }
 
   mapCardArt(card) {
@@ -225,6 +263,8 @@ export default class extends AbstractView {
     document.getElementById('player_2_cards_2_img').style.display = 'initial';
     document.getElementById('player_2_cards_3_img').style.display = 'initial';
 
+    document.getElementById('msg_text').value = `\n\n${document.getElementById('msg_text').value}`;
+
     this.enableActions([]);
   }
 
@@ -249,12 +289,18 @@ export default class extends AbstractView {
         elem.textContent = 'Próxima mão';
         elem.disabled = false;
         elem.onclick = async () => {
-          await this.consumeApi('/api-truco/round/end', {
-            method: 'POST',
-            body: JSON.stringify({
-              roundId: this.roundId,
-            }),
-          });
+          try {
+            await this.consumeApi('/api-truco/round/end', {
+              method: 'POST',
+              body: JSON.stringify({
+                roundId: this.roundId,
+              }),
+            });
+          } catch (e) {
+            if (e !== 'Turno já finalizado!') {
+              throw e;
+            }
+          }
 
           clearInterval(this.interval);
           this.resetUI();
@@ -319,8 +365,6 @@ export default class extends AbstractView {
 
     this.player1 = gameInfo.player1;
     this.player2 = gameInfo.player2;
-    this.player1Id = gameInfo.player1Id;
-    this.player2Id = gameInfo.player2Id;
     this.roundId = gameInfo.lastRoundId;
     this.readonly = gameInfo.readonly;
     this.turnSeq = 0;
@@ -353,10 +397,10 @@ export default class extends AbstractView {
     };
 
     let msg_ret = '';
-    if (gameInfo.winnerPlayerId) {
+    if (gameInfo.winnerPlayer) {
       msg_ret += '> ';
 
-      if (gameInfo.winnerPlayerId === gameInfo.player1Id) {
+      if (gameInfo.winnerPlayer === gameInfo.player1) {
         msg_ret += gameInfo.player1;
       } else {
         msg_ret += gameInfo.player2;
@@ -429,7 +473,7 @@ export default class extends AbstractView {
 
     document.getElementById('score_text_s').innerText = `+${lastRound.score}`;
 
-    msg += `> Inicia a mão ${(lastRound.starterPlayer == this.player1Id) ? this.player1 : this.player2 }.\n`;
+    msg += `> Inicia a mão ${(lastRound.starterPlayer == this.player1) ? this.player1 : this.player2 }.\n`;
 
     document.getElementById('msg_text').value = `${msg}${document.getElementById('msg_text').value}`;
 
@@ -460,7 +504,7 @@ export default class extends AbstractView {
 
     let player1Ord;
     let player2Ord;
-    if (this.player1Id == checkData.player1Id) {
+    if (this.player1 == checkData.player1) {
       player1Ord = 1;
       player2Ord = 2;
     } else {
@@ -485,7 +529,7 @@ export default class extends AbstractView {
         this.cardsPlayed++;
 
         let playerOrd;
-        if (this.player1Id == t.playerId) {
+        if (this.player1 == t.player) {
           playerOrd = 1;
         } else {
           playerOrd = 2;
@@ -495,11 +539,11 @@ export default class extends AbstractView {
 
         if (!(this.cardsPlayed % 2) && checkData.triTurnWinner[this.round - 1] !== undefined) {
           let winnerPlayer = '';
-          if (checkData.triTurnWinner[this.round - 1] == this.player1Id) {
-            log += ` e ganhou a rodada ${this.round}`;
+          if (checkData.triTurnWinner[this.round - 1] == this.player1) {
+            log += ` e você ganhou a rodada ${this.round}`;
             document.getElementById(`turn_${this.round}_card_${player1Ord}_img`).classList.add('turn-winner');
-          } else if (checkData.triTurnWinner[this.round - 1] == this.player2Id) {
-            log += ` e perdeu a rodada ${this.round}`;
+          } else if (checkData.triTurnWinner[this.round - 1] == this.player2) {
+            log += ` e você perdeu a rodada ${this.round}`;
             document.getElementById(`turn_${this.round}_card_${player2Ord}_img`).classList.add('turn-winner');
           } else {
             log += ` e a rodada ${this.round} deu empate`;
@@ -521,7 +565,7 @@ export default class extends AbstractView {
     this.enableActions([]);
     if (checkData.roundWinner) {
       let winnerPlayer = '';
-      if (checkData.roundWinner == this.player1Id) {
+      if (checkData.roundWinner == this.player1) {
         winnerPlayer = checkData.player1;
       } else {
         winnerPlayer = checkData.player2;
@@ -533,7 +577,7 @@ export default class extends AbstractView {
 
       msg = `> ${winnerPlayer} ganhou a mão valendo ${checkData.score} pontos.\n${msg}`;
     } else if (checkData.turns.length > 0) {
-      if (checkData.nextPlayerId == this.player1Id) {
+      if (checkData.nextPlayer == this.player1) {
         msg = `> É sua vez.\n${msg}`;
       }
     }
@@ -585,6 +629,8 @@ export default class extends AbstractView {
       return;
 
     this.jwtToken = sessionStorage.getItem('jwtToken');
+    this.refreshToken = sessionStorage.getItem('refreshToken');
+    this.expiresIn = new Date(sessionStorage.getItem('expireInToken'));
 
     const lastMsg = await this.loadGameInfo(this.params.gameId);
     const lastRoundId = await this.loadLastRound(this.params.gameId);
@@ -603,13 +649,7 @@ export default class extends AbstractView {
       if (!this.finishedRound) {
         await this.check(lastRoundId);
       } else {
-        const newRoundId = await this.loadLastRoundId(this.params.gameId);
-
-        if (lastRoundId != newRoundId) {
-          clearInterval(this.interval);
-          this.resetUI();
-          await this.afterLoad();
-        }
+        clearInterval(this.interval);
       }
     }, 3000);
 

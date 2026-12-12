@@ -15,7 +15,7 @@ const stringToNumber = coerce(number(), string(), (value) => {
 });
 
 export const CheckTurnInputSchema = object({
-  token: optional(AppTokenSchema),
+  token: AppTokenSchema,
   roundId: stringToNumber,
 });
 
@@ -25,13 +25,11 @@ export interface CheckTurnResult {
   roundId: number;
   roundSeq: number;
   gameId: number;
-  starterPlayer: number;
-  nextPlayerId?: number;
+  starterPlayer: string;
+  nextPlayer?: string;
   score: number;
   trumpCard: string;
-  player1Id: number;
   player1: string;
-  player2Id: number;
   player2: string;
   playerCards: string[];
   playerCardsRemaining: string[];
@@ -39,15 +37,15 @@ export interface CheckTurnResult {
   turns: {
     id: number;
     seq: number;
-    playerId: number;
     player: string;
     cardOrAction: string;
     when: Date;
   }[];
-  triTurnWinner: (number | '-')[];
-  roundWinner?: number;
+  triTurnWinner: (string | '-')[];
+  roundWinner?: string;
   lastTurnSeq?: number;
   possibleActions: string[];
+  readonly: boolean;
 };
 
 export const PlayTurnInputSchema = object({
@@ -61,7 +59,6 @@ export type PlayTurnInput = Infer<typeof PlayTurnInputSchema>;
 
 export interface PlayTurnResult {
   id: number;
-  message: string;
 }
 
 export interface InfoRoundsLogic {
@@ -70,9 +67,9 @@ export interface InfoRoundsLogic {
   player2CardsArr: string[];
   player1CardsRemaining: string[];
   player2CardsRemaining: string[];
-  triTurnWinner: (number | '-')[];
-  roundWinner?: number;
-  nextPlayerId?: number;
+  triTurnWinner: (string | '-')[];
+  roundWinner?: string;
+  nextPlayer?: string;
   askElevate?: string;
   lastTurnSeq?: number;
   possibleActions: string[];

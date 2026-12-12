@@ -8,7 +8,7 @@ export default class extends AbstractView {
   }
 
   async getHtml() {
-    const req = await fetch('/api-truco/auth/pre_game/new', {
+    const req = await fetch('/api-truco/auth/pre-game/new', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

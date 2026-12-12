@@ -12,6 +12,10 @@ pequeno. A organização do projeto é:
 
 Service - Backend - Microserviços de API Rest.
 
+- Truco - API Principal de lógica
+
+- Seg - API Controle de acesso/Gateway
+
 Interface - Frontend - Página web usando o conceito de sistema de página única.
 
 

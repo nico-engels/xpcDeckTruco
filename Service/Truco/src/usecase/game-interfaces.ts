@@ -12,7 +12,7 @@ const stringToNumber = coerce(number(), string(), (value) => {
 });
 
 export const InfoGameInputSchema = object({
-  token: optional(AppTokenSchema),
+  token: AppTokenSchema,
   gameId: stringToNumber,
 });
 
@@ -20,10 +20,8 @@ export type InfoGameInput = Infer<typeof InfoGameInputSchema>;
 
 export interface InfoGameResult {
   id?: number;
-  player1Id: number;
   player1: string;
   player1Score: number;
-  player2Id: number;
   player2: string;
   player2Score: number;
   readonly: boolean;
@@ -32,7 +30,7 @@ export interface InfoGameResult {
   lastRoundId?: number;
   lastRoundSeq?: number;
   endPlay?: Date,
-  winnerPlayerId?: number;
+  winnerPlayer?: string;
 };
 
 export const NewGameInputSchema = object({
@@ -49,23 +47,21 @@ export interface NewGameResult {
   trumpCard?: string;
 };
 
-export const ListActiveGamesInputSchema = object({
+export const ListGamesInputSchema = object({
   token: AppTokenSchema,
 });
 
-export type ListActiveGamesInput = Infer<typeof ListActiveGamesInputSchema>;
+export type ListActiveGamesInput = Infer<typeof ListGamesInputSchema>;
 
 export interface ListActiveGamesResult {
+  gamesCount: number,
   games: {
     id: number;
-    player1Id: number;
     player1: string;
     player1Score: number;
-    player2Id: number;
     player2: string;
     player2Score: number;
-    startPlay: Date;
-    endPlay: Date;
+    startPlay?: Date;
+    endPlay?: Date;
   }[],
-  gamesCount: number,
 };

@@ -17,16 +17,5 @@ export default {
   ],
 };
 
-// Setting required envs for test
-process.env.FIXSTR = 'test-jest-truco';
-process.env.PREAUTH_VALIDATE_DEVICE = true;
-process.env.TOK_SECRET = 'xxt';
-
-// Main repository (none or typeorm-sqlite or dynamo-aws)
+// Main repository (none or typeorm-sqlite)
 process.env.MAIN_PERSISTENCE = 'none';
-
-// Special users passwords
-process.env.SP_USER_XT_ADMIN = 'u1';
-process.env.SP_USER_XPCUSRCREATOR = 'u2';
-process.env.SP_USER_CPU_LIZA = 'u3';
-process.env.SP_USER_CPU_ROQUE = 'u4';

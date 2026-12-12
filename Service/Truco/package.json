@@ -6,8 +6,7 @@
     "build": "rimraf ./dist && tsc && tsc-alias",
     "lint": "eslint --ignore-pattern dist/ .",
     "prettier": "prettier . --write",
-    "schema-sync": "tsx --env-file=.env ./node_modules/typeorm/cli.js schema:sync -d ./src/repository/typeorm-data-source.ts && tsx --env-file=.env ./src/util/createSpecialUsers.ts",
-    "schema-sync-aws": "tsx --env-file=.env ./src/util/createSpecialUsers.ts",
+    "schema-sync": "tsx --env-file=.env ./node_modules/typeorm/cli.js schema:sync -d ./src/repository/typeorm-data-source.ts",
     "start": "node --env-file=.env . | pino-pretty",
     "start:nodemon": "nodemon",
     "test": "jest --coverage"

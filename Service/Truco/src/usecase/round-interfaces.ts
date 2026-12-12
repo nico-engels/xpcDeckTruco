@@ -22,14 +22,14 @@ export type FinishRoundInput = Infer<typeof FinishRoundInputSchema>;
 
 export interface FinishRoundInputResult {
   roundId: number;
-  winnerId: number;
+  winner: string;
   finished: boolean;
   nextRound?: {
     id: number;
     seq: number;
     playerCards: string;
     trumpCard: string;
-    startPlayerId: number;
+    startPlayer: string;
   };
 };
 
@@ -47,14 +47,14 @@ export interface AllRoundsResult {
     playerCards: string[];
     trumpCard: string;
     score: number;
-    starterPlayer: number;
-    winnerPlayer?: number;
+    starterPlayer: string;
+    winnerPlayer?: string;
   }[],
   roundsCount: number;
 };
 
 export const LastRoundInputSchema = object({
-  token: optional(AppTokenSchema),
+  token: AppTokenSchema,
   gameId: stringToNumber,
 });
 
@@ -67,8 +67,8 @@ export interface LastRoundResult {
   playerCards: string[];
   trumpCard: string;
   score: number;
-  starterPlayer: number;
-  winnerPlayer?: number;
+  starterPlayer: string;
+  winnerPlayer?: string;
 };
 
 export interface InfoRoundsLogic {
@@ -77,9 +77,9 @@ export interface InfoRoundsLogic {
   player2CardsArr?: string[];
   player1CardsRemaining?: string[];
   player2CardsRemaining?: string[];
-  triTurnWinner?: (number | '-')[];
-  roundWinner?: number;
-  nextPlayerId?: number;
+  triTurnWinner?: (string | '-')[];
+  roundWinner?: string;
+  nextPlayer?: string;
   askElevate?: string;
   lastTurnSeq?: number;
   possibleActions?: string[];

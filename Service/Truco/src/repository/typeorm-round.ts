@@ -5,7 +5,6 @@ import { RoundRepository, rounds } from "@app/repository/round";
 import { fromDatabase as fromDatabaseGame } from "@app/repository/typeorm-game";
 import { roundsModel } from "@app/repository/typeorm-round-model";
 import { fromDatabase as fromDatabaseTurn } from "@app/repository/typeorm-turn";
-import { fromDatabase as fromDatabaseUser } from "@app/repository/typeorm-user";
 import { Logger } from '@app/util/logger';
 
 export function fromDatabase(model: roundsModel): rounds {
@@ -16,9 +15,9 @@ export function fromDatabase(model: roundsModel): rounds {
     player1Cards: model.player1Cards!,
     player2Cards: model.player2Cards!,
     trumpCard: model.trumpCard!,
-    starterPlayer: fromDatabaseUser(model.starterPlayer!),
+    starterPlayer: model.starterPlayer!,
     finished: model.finished!,
-    winnerPlayer: model.winnerPlayer ? fromDatabaseUser(model.winnerPlayer) : undefined,
+    winnerPlayer: model.winnerPlayer,
     score: model.score!,
     turns: model.turns?.map(fromDatabaseTurn) ?? [],
   };
@@ -41,14 +40,6 @@ export class TypeOrmRoundRepository extends RoundRepository {
       where: {
         game: { id: gameId },
       },
-      relations: {
-        game: {
-          player1: true,
-          player2: true,
-        },
-        starterPlayer: true,
-        winnerPlayer: true,
-      },
     });
 
     return result.map(fromDatabase);
@@ -61,12 +52,7 @@ export class TypeOrmRoundRepository extends RoundRepository {
           game: { id: gameId },
         },
         relations: {
-          game: {
-            player1: true,
-            player2: true,
-          },
-          starterPlayer: true,
-          winnerPlayer: true,
+          game: true,
         },
         order: {
           seq: 'DESC',
@@ -84,21 +70,10 @@ export class TypeOrmRoundRepository extends RoundRepository {
           id: roundId,
         },
         relations: {
-          game: {
-            player1: true,
-            player2: true,
-          },
-          starterPlayer: true,
-          winnerPlayer: true,
+          game: true,
           turns: {
-            player: true,
             round: {
-              game: {
-                player1: true,
-                player2: true,
-              },
-              starterPlayer: true,
-              winnerPlayer: true,
+              game: true,
             },
           },
         },

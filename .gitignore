@@ -1,10 +1,14 @@
 .vscode/
 Interface/SPA-Simple/logs
+Service/Seg/bin/
+Service/Seg/build/gcm.cache
+Service/Seg/rec/data.db
 Service/Truco/.env
 Service/Truco/coverage/
 Service/Truco/dist/
 Service/Truco/node_modules
 Service/Truco/package-lock.json
+Service/Truco/rec/bd/data.db
 Service/Truco/rec/bd/db.sqlite3
 Service/Truco/rec/bd/selects.sql
 Service/Truco/rec/bd/selects1.sql

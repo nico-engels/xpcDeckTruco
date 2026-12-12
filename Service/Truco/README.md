@@ -39,22 +39,7 @@ A documentação Swagger da API pode ser acessada na URL /api-docs.
 
 ## Executando
 
-Deve ser definido no arquivo `.env`:
-
-- FIXSTR: Consumido pelo HMAC Update ao gravar a senha dos usuários na base.
-  Informar uma string aleatória.
-- TOK_SECRET: Secret (string) utilizado ao assinar o token JWT. Informar uma
-  string aleatória.
-- PREAUTH_VALIDATE_DEVICE: Usar true para deixar apenas a sessão que abriu o
-  link pré-autorizado acessar o jogo. Ou false para não realizar essa validação,
-  usando apenas o link como chave.
-- SP_USER_XT_ADMIN: Senha do usuário administrador.
-- SP_USER_XPCUSRCREATOR: Senha do usuário criador de usuários.
-- SP_USER_CPU_LIZA (opcional): Senha CPU 1.
-- SP_USER_CPU_ROQUE (opcional): Senha CPU 2.
-- AWS_LOCALSTACK_OVERRIDE (opcional): link do localstack local.
-
-O servidor é http e escuta na 7778 (http).
+O servidor é http e escuta por padrão na 7701 (http). Pode ser customizado pela env HTTP_PORT.
 
 Para criar a base de dados é necessário executar `npm run schema-sync`.
 

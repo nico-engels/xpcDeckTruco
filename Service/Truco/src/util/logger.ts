@@ -7,7 +7,7 @@ export const pinoLogger = logger({
   },
   serializers: {
     req: (req) => ({
-      'request-id': req.id,
+      'request-id': req.headers['request-id'] ?? crypto.randomUUID(),
     }),
     res: (res) => ({
       'status-code': res.statusCode,

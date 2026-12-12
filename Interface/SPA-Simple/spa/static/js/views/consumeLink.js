@@ -25,7 +25,7 @@ export default class extends AbstractView {
       localStorage.setItem('deviceId', deviceId);
     }
 
-    const req = await fetch('/api-truco/auth/pre_game/consume_link', {
+    const req = await fetch('/api-truco/auth/pre-game/consume', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -39,15 +39,15 @@ export default class extends AbstractView {
     if (req.status === 200) {
       const ret = await req.json();
 
-      sessionStorage.setItem('jwtToken', ret.jwtToken);
+      sessionStorage.setItem('jwtToken', ret.data.accessToken);
+      sessionStorage.setItem('refreshToken', ret.data.refreshToken);
+      sessionStorage.setItem('expireInToken', ret.data.expiresIn);
 
-      const view = new game({ gameId: ret.gameId });
+      const view = new game({ gameId: ret.data.gameId });
 
       document.querySelector('#app').innerHTML = await view.getHtml();
       history.pushState(null, null, location.pathname);
-      location.pathname = `/jogos/${ret.gameId}`;
-
-      await view.afterLoad();
+      location.pathname = `/jogos/${ret.data.gameId}`;
     }
 
   }

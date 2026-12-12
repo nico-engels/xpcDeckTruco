@@ -21,8 +21,11 @@ export class TurnController
       const result = await this.usecase.checkTurn(data);
 
       res.status(StatusCodes.OK)
-          .json(result)
-          .end();
+         .json({
+           status: 'success',
+           data: result,
+         })
+         .end();
 
     } catch (error) {
       this.handleErrorToResponse(error, res);
@@ -35,8 +38,11 @@ export class TurnController
       const result = await this.usecase.playTurn(data);
 
       res.status(StatusCodes.OK)
-          .json(result)
-          .end();
+         .json({
+           status: 'success',
+           data: result,
+         })
+         .end();
 
     } catch (error) {
       this.handleErrorToResponse(error, res);
@@ -56,15 +62,40 @@ export class TurnController
   private handleErrorToResponse(error: unknown, res: Response): void {
     if (error instanceof TurnError) {
       const status = this.mapDomainErrorToStatusCode(error.code);
-      res.status(status).json({ message: error.message }).end();
-      return;
-    } else if (error instanceof StructError) {
-      this.logger.error(`error in validation '${error.message}'`);
+      res.status(status);
+      if (error.message)
+        res.json({
+          status: 'error',
+          data: {
+            message: error.message,
+          },
+        });
 
-      res.status(StatusCodes.BAD_REQUEST).json({ message: 'input validation error' }).end();
+      res.end();
+
       return;
     }
+
+    if (error instanceof StructError) {
+      this.logger.error(`error in validation '${error.message}'`);
+      res.status(StatusCodes.BAD_REQUEST).json({
+        status: 'error',
+        data: {
+          message: 'input validation error',
+        },
+      }).end();
+
+      return;
+    }
+
+    if (error instanceof Error) {
+      this.logger.error(`unhandled error exception:\n${JSON.stringify(error, Object.getOwnPropertyNames(error))}`);
+      res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
+
+      return;
+    }
+
+    this.logger.error('unhandled error exception');
     res.status(StatusCodes.INTERNAL_SERVER_ERROR).end();
-    throw error;
   }
 }

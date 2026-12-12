@@ -2,7 +2,6 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
 
 // Uses import type to avoid circular references
 import type { roundsModel } from '@app/repository/typeorm-round-model';
-import type { usersModel } from '@app/repository/typeorm-users-model';
 
 @Entity({
   name: 'turns',
@@ -19,11 +18,12 @@ export class turnsModel {
   })
   seq?: number;
 
-  @ManyToOne('users', 'turns')
-  player?: usersModel;
+  @Column({
+    type: 'varchar',
+  })
+  player?: string;
 
   @Column({
-    length: 2,
     type: 'varchar',
   })
   cardOrAction?: string;

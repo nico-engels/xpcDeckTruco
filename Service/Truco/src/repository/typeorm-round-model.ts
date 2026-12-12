@@ -3,7 +3,6 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany } from 'ty
 // Uses import type to avoid circular references
 import type { gamesModel } from '@app/repository/typeorm-game-model';
 import type { turnsModel } from '@app/repository/typeorm-turn-model';
-import type { usersModel } from '@app/repository/typeorm-users-model';
 
 @Entity({
   name: 'rounds',
@@ -21,25 +20,24 @@ export class roundsModel {
   seq?: number;
 
   @Column({
-    length: 6,
     type: 'varchar',
   })
   player1Cards?: string;
 
   @Column({
-    length: 6,
     type: 'varchar',
   })
   player2Cards?: string;
 
   @Column({
-    length: 2,
     type: 'varchar',
   })
   trumpCard?: string;
 
-  @ManyToOne('users', 'roundsStarters')
-  starterPlayer?: usersModel;
+  @Column({
+    type: 'varchar',
+  })
+  starterPlayer?: string;
 
   @Column({
     type: 'boolean',
@@ -47,8 +45,11 @@ export class roundsModel {
   })
   finished?: boolean;
 
-  @ManyToOne('users', 'roundsWinners')
-  winnerPlayer?: usersModel;
+  @Column({
+    nullable: true,
+    type: 'varchar',
+  })
+  winnerPlayer?: string;
 
   @Column({
     nullable: true,

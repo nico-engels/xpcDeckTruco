@@ -1,6 +1,8 @@
-export class UsecaseError<U> {
+export class UsecaseError<U> extends Error {
   constructor(
     public code: U,
-    public message?: string
-  ) {}
+    message?: string
+  ) {
+    super(message);
+  }
 }

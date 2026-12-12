@@ -27,7 +27,7 @@ export default class extends AbstractView {
 
   async afterLoad() {
     const adminToken = prompt('xtAdmin');
-    const req = await fetch('/api-truco/auth/pre_game/list', {
+    const req = await fetch('/api-truco/auth/pre-game/list', {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${adminToken}`,
@@ -39,7 +39,7 @@ export default class extends AbstractView {
       const ret = await req.json();
       const tab = document.getElementById('games');
 
-      for (const ag of ret.preAuthGames) {
+      for (const ag of ret.data.preGames) {
         const row = tab.insertRow();
 
         const celId = row.insertCell();
@@ -49,13 +49,13 @@ export default class extends AbstractView {
         celPly1.innerHTML = ag.player1;
 
         const celPly1lnk = row.insertCell();
-        celPly1lnk.innerHTML = `<a href="${location.origin}/lnk/${ag.player1Link}/${ag.player1}">${ag.player1Link}</a>`;
+        celPly1lnk.innerHTML = `<a href="${location.origin}/lnk/${ag.player1Link}/${ag.player1}">player1Link</a>`;
 
         const celPly2 = row.insertCell();
         celPly2.innerHTML = ag.player2;
 
         const celPly2lnk = row.insertCell();
-        celPly2lnk.innerHTML = `<a href="${location.origin}/lnk/${ag.player2Link}/${ag.player2}">${ag.player2Link}</a>`;
+        celPly2lnk.innerHTML = `<a href="${location.origin}/lnk/${ag.player2Link}/${ag.player2}">player2Link</a>`;
 
         const celGameId = row.insertCell();
         celGameId.innerHTML = ag.gameId;

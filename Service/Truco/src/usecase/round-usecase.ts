@@ -1,6 +1,5 @@
 import { GameRepository, games } from '@app/repository/game';
 import { RoundRepository, rounds } from '@app/repository/round';
-import { users } from '@app/repository/user';
 import {
   RoundErrorCodes,
   FinishRoundInput,
@@ -111,7 +110,7 @@ export class RoundUsecase
     return turnWin.draw;
   }
 
-  public async newRound(game: games, seq: number, nextStarterPlayer?: users): Promise<rounds> {
+  public async newRound(game: games, seq: number, nextStarterPlayer?: string): Promise<rounds> {
     const cards: string[] = this.generateTrucoDeckCards(7);
 
     const player1Cards = cards[0] + cards[1] + cards[2];
@@ -153,9 +152,9 @@ export class RoundUsecase
     let player2LastCard: string = '';
     let player1LastAction: string = '';
     let player2LastAction: string = '';
-    const triTurnWinner: (number | '-')[] = [];
-    let nextPlayerId: number | null = round.starterPlayer?.id ?? null;
-    let roundWinner: number | null = null;
+    const triTurnWinner: (string | '-')[] = [];
+    let nextPlayer: string | null = round.starterPlayer ?? null;
+    let roundWinner: string | null = null;
     let askElevate: string | null = null;
     let lastTurnSeq: number = 0;
 
@@ -164,14 +163,14 @@ export class RoundUsecase
     for (const t of round.turns ?? []) {
       askElevate = '';
 
-      if (t.player?.id === round.game?.player1?.id) {
+      if (t.player === round.game.player1) {
         const remInd = player1CardsRemaining.indexOf(t.cardOrAction ?? '');
         if (remInd !== -1) {
           player1CardsRemaining.splice(remInd, 1);
         }
 
         if (t.cardOrAction === 'Gu') {
-          roundWinner = round.game.player2.id!;
+          roundWinner = round.game.player2;
         } else if (this.getActions().includes(t.cardOrAction ?? '')) {
           player1LastAction = t.cardOrAction ?? '';
         } else {
@@ -184,7 +183,7 @@ export class RoundUsecase
         }
 
         if (t.cardOrAction === 'Gu') {
-          roundWinner = round.game.player1.id!;
+          roundWinner = round.game.player1;
         } else if (this.getActions().includes(t.cardOrAction ?? '')) {
           player2LastAction = t.cardOrAction ?? '';
         } else {
@@ -197,49 +196,49 @@ export class RoundUsecase
 
         switch (winner) {
           case turnWin.player1:
-            triTurnWinner.push(round.game.player1.id!);
-            nextPlayerId = round.game.player1.id!;
+            triTurnWinner.push(round.game.player1);
+            nextPlayer = round.game.player1;
             break;
 
           case turnWin.player2:
-            triTurnWinner.push(round.game.player2.id!);
-            nextPlayerId = round.game.player2.id!;
+            triTurnWinner.push(round.game.player2);
+            nextPlayer = round.game.player2;
             break;
 
           case turnWin.draw:
             triTurnWinner.push('-');
-            nextPlayerId = round.starterPlayer.id!;
+            nextPlayer = round.starterPlayer;
             break;
         }
 
         player1LastCard = '';
         player2LastCard = '';
       } else if (player1LastCard.length) {
-        nextPlayerId = round.game.player2.id!;
+        nextPlayer = round.game.player2;
       } else if (player2LastCard.length) {
-        nextPlayerId = round.game.player1.id!;
+        nextPlayer = round.game.player1;
       }
 
       if (player1LastAction.length && player2LastAction.length) {
         if (player2LastAction === 'No') {
-          roundWinner = round.game.player1.id!;
+          roundWinner = round.game.player1;
           player1LastAction = '';
           player2LastAction = '';
         } else if (player1LastAction === 'No') {
-          roundWinner = round.game.player2.id!;
+          roundWinner = round.game.player2;
           player1LastAction = '';
           player2LastAction = '';
         } else {
           if (actionsElevate.includes(player1LastAction) && player2LastAction === 'Ys') {
-            nextPlayerId = player1CardsRemaining.length >= player2CardsRemaining.length
-                ? round.game.player1.id!
-                : round.game.player2.id!;
+            nextPlayer = player1CardsRemaining.length >= player2CardsRemaining.length
+                ? round.game.player1
+                : round.game.player2;
             player1LastAction = '';
             player2LastAction = '';
           } else if (actionsElevate.includes(player2LastAction) && player1LastAction === 'Ys') {
-            nextPlayerId = player1CardsRemaining.length <= player2CardsRemaining.length
-              ? round.game.player2.id!
-              : round.game.player1.id!;
+            nextPlayer = player1CardsRemaining.length <= player2CardsRemaining.length
+              ? round.game.player2
+              : round.game.player1;
             player1LastAction = '';
             player2LastAction = '';
           } else {
@@ -247,21 +246,21 @@ export class RoundUsecase
             const pl2act = actionsElevate.indexOf(player2LastAction);
 
             if (pl1act < pl2act) {
-              nextPlayerId = round.game.player1.id!;
+              nextPlayer = round.game.player1;
               player1LastAction = '';
               askElevate = player2LastAction;
             } else {
-              nextPlayerId = round.game.player2.id!;
+              nextPlayer = round.game.player2;
               player2LastAction = '';
               askElevate = player1LastAction;
             }
           }
         }
       } else if (player1LastAction.length) {
-        nextPlayerId = round.game.player2.id!;
+        nextPlayer = round.game.player2;
         askElevate = player1LastAction;
       } else if (player2LastAction.length) {
-        nextPlayerId = round.game.player1.id!;
+        nextPlayer = round.game.player1;
         askElevate = player2LastAction;
       }
 
@@ -269,10 +268,10 @@ export class RoundUsecase
     }
 
     if (!roundWinner && triTurnWinner.length >= 2) {
-      if (triTurnWinner.filter((x) => x === round.game.player1.id!).length == 2) {
-        roundWinner = round.game.player1.id!;
-      } else if (triTurnWinner.filter((x) => x === round.game.player2.id!).length == 2) {
-        roundWinner = round.game.player2.id!;
+      if (triTurnWinner.filter((x) => x === round.game.player1).length == 2) {
+        roundWinner = round.game.player1;
+      } else if (triTurnWinner.filter((x) => x === round.game.player2).length == 2) {
+        roundWinner = round.game.player2;
       } else if (
         triTurnWinner[0] !== '-' &&
         (triTurnWinner[1] === '-' || (triTurnWinner.length === 3 && triTurnWinner[2] === '-'))
@@ -293,17 +292,17 @@ export class RoundUsecase
         triTurnWinner[1] === '-' &&
         triTurnWinner[2] === '-'
       ) {
-        if (round.starterPlayer.id === round.game.player1.id) {
-          roundWinner = round.game.player1.id!;
+        if (round.starterPlayer === round.game.player1) {
+          roundWinner = round.game.player1;
         } else {
-          roundWinner = round.game.player2.id!;
+          roundWinner = round.game.player2;
         }
       }
     }
 
     const possibleActions: string[] = [];
     if (roundWinner) {
-      nextPlayerId = null;
+      nextPlayer = null;
     } else {
       if (askElevate) {
         possibleActions.push('Ys');
@@ -339,7 +338,7 @@ export class RoundUsecase
       player2CardsRemaining,
       triTurnWinner,
       roundWinner: roundWinner ?? undefined,
-      nextPlayerId: nextPlayerId ?? undefined,
+      nextPlayer: nextPlayer ?? undefined,
       askElevate: askElevate ?? undefined,
       lastTurnSeq,
       possibleActions,
@@ -347,16 +346,16 @@ export class RoundUsecase
   }
 
   public async finishRound(input: FinishRoundInput): Promise<FinishRoundInputResult> {
-    const { token: { userId }, roundId } = input;
+    const { token: { username }, roundId } = input;
 
     const roundTurns = await this.allInfoTurnsByRound(roundId);
 
     if (!roundTurns) {
-      throw new RoundError(RoundErrorCodes.NOT_FOUND);
+      throw new RoundError(RoundErrorCodes.NOT_FOUND, 'not found');
     }
 
-    if (roundTurns.round.game.player1.id !== userId && roundTurns.round.game.player2.id !== userId) {
-      throw new RoundError(RoundErrorCodes.FORBIDDEN, 'You do not participate in this game!');
+    if (roundTurns.round.game.player1 !== username && roundTurns.round.game.player2 !== username) {
+      throw new RoundError(RoundErrorCodes.BUSINESS, 'You do not participate in this game!');
     }
 
     if (roundTurns.round.finished) {
@@ -367,8 +366,8 @@ export class RoundUsecase
       throw new RoundError(RoundErrorCodes.BUSINESS, 'Round is not over!');
     }
 
-    let winnerUser: users | undefined;
-    if (roundTurns.roundWinner === roundTurns.round.game.player1.id) {
+    let winnerUser: string | undefined;
+    if (roundTurns.roundWinner === roundTurns.round.game.player1) {
       winnerUser = roundTurns.round.game.player1;
       roundTurns.round.game.player1Score = Math.min(roundTurns.round.game.player1Score + roundTurns.round.score, 12);
     } else {
@@ -381,14 +380,14 @@ export class RoundUsecase
       roundTurns.round.game.winnerPlayer = winnerUser;
     }
 
-    let nextStartPlayer: users;
-    if (roundTurns.round.starterPlayer.id === roundTurns.round.game.player1.id) {
+    let nextStartPlayer: string;
+    if (roundTurns.round.starterPlayer === roundTurns.round.game.player1) {
       nextStartPlayer = roundTurns.round.game.player2;
     } else {
       nextStartPlayer = roundTurns.round.game.player1;
     }
     this.logger.info(
-      `Current round started by ${roundTurns.round.starterPlayer.username} next round by ${nextStartPlayer.username}`
+      `Current round started by ${roundTurns.round.starterPlayer} next round by ${nextStartPlayer}`
     );
 
     roundTurns.round.finished = true;
@@ -405,13 +404,13 @@ export class RoundUsecase
           seq: number;
           playerCards: string;
           trumpCard: string;
-          startPlayerId: number;
+          startPlayer: string;
         }
       | undefined;
     if (roundTurns.round.game.player1Score !== 12 && roundTurns.round.game.player2Score !== 12) {
       newRoundSeq = await this.newRound(roundTurns.round.game!, roundTurns.round.seq + 1, nextStartPlayer);
 
-      if (roundTurns.round.game.player1.id === userId) {
+      if (roundTurns.round.game.player1 === username) {
         playerCards = newRoundSeq.player1Cards;
       } else {
         playerCards = newRoundSeq.player2Cards;
@@ -422,20 +421,20 @@ export class RoundUsecase
         seq: newRoundSeq.seq,
         playerCards: playerCards,
         trumpCard: newRoundSeq.trumpCard,
-        startPlayerId: nextStartPlayer.id!,
+        startPlayer: nextStartPlayer,
       };
     }
 
     return {
       roundId,
-      winnerId: winnerUser.id!,
+      winner: winnerUser,
       finished: true,
       nextRound,
     };
   }
 
   public async allRounds(input: AllRoundsInput): Promise<AllRoundsResult> {
-    const { token: { userId }, gameId } = input;
+    const { token: { username }, gameId } = input;
 
     const allRounds = await this.repo.getAllRoundsByGame(gameId);
 
@@ -446,20 +445,20 @@ export class RoundUsecase
     const roundsResult: AllRoundsResult['rounds'] = [];
     for (const r of allRounds) {
       let playerCards: string[] = [];
-      if (r.game?.player1?.id == userId) {
+      if (r.game?.player1 == username) {
         playerCards = chunkSubstr(r.player1Cards ?? '', 2);
-      } else if (r.game?.player2?.id == userId) {
+      } else if (r.game?.player2 == username) {
         playerCards = chunkSubstr(r.player2Cards ?? '', 2);
       }
 
       roundsResult.push({
-        id: r.id ?? 0,
-        seq: r.seq ?? 0,
+        id: r.id!,
+        seq: r.seq,
         playerCards: playerCards,
-        trumpCard: r.trumpCard ?? '',
-        score: r.score ?? 0,
-        starterPlayer: r.starterPlayer?.id ?? 0,
-        winnerPlayer: r.winnerPlayer?.id,
+        trumpCard: r.trumpCard,
+        score: r.score,
+        starterPlayer: r.starterPlayer,
+        winnerPlayer: r.winnerPlayer,
       });
     }
 
@@ -470,19 +469,19 @@ export class RoundUsecase
   }
 
   public async lastRound(input: LastRoundInput): Promise<LastRoundResult> {
-    const { token, gameId } = input;
+    const { token: { username }, gameId } = input;
 
     const lastRound = await this.repo.getLastRoundByGame(gameId);
 
     if (!lastRound) {
-      throw new RoundError(RoundErrorCodes.NOT_FOUND);
+      throw new RoundError(RoundErrorCodes.NOT_FOUND, 'not found');
     }
 
     let playerCards: string[] = [];
     let readonly = false;
-    if (token?.userId === lastRound.game.player1.id) {
+    if (username === lastRound.game.player1) {
       playerCards = chunkSubstr(lastRound.player1Cards, 2);
-    } else if (token?.userId === lastRound.game.player2.id) {
+    } else if (username === lastRound.game.player2) {
       playerCards = chunkSubstr(lastRound.player2Cards, 2);
     } else {
       readonly = true;
@@ -494,8 +493,8 @@ export class RoundUsecase
       readonly,
       playerCards: playerCards,
       trumpCard: lastRound.trumpCard,
-      starterPlayer: lastRound.starterPlayer.id!,
-      winnerPlayer: lastRound.winnerPlayer?.id,
+      starterPlayer: lastRound.starterPlayer,
+      winnerPlayer: lastRound.winnerPlayer,
       score: lastRound.score,
     };
   }

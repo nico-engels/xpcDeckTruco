@@ -1,12 +1,11 @@
 import { GameRepository } from '@app/repository/game';
-import { UserRepository, users } from '@app/repository/user';
 import { Logger } from '@app/util/logger';
 import {
   GameErrorCodes,
   InfoGameInput,
   InfoGameResult,
-  ListActiveGamesInput,
-  ListActiveGamesResult,
+  ListActiveGamesInput as ListGamesInput,
+  ListActiveGamesResult as ListGamesResult,
   NewGameInput,
   NewGameResult
 } from "@usecase/game-interfaces";
@@ -19,45 +18,42 @@ export class GameUsecase
 {
   constructor(
     private repo: GameRepository,
-    private userRepo: UserRepository,
     private roundUsecase: RoundUsecase,
     private logger: Logger,
   ) {}
 
   public async infoGame(input: InfoGameInput): Promise<InfoGameResult> {
-    const { token, gameId } = input;
+    const { token: { username: tokenUsername, gameId: tokenGameId }, gameId } = input;
 
     const game = await this.repo.getGameById(gameId);
 
     if (!game) {
       this.logger.error(`GameId ${gameId} not found`);
-      throw new GameError(GameErrorCodes.NOT_FOUND);
+      throw new GameError(GameErrorCodes.NOT_FOUND, "not found");
     }
 
-    let player1Id = game.player1.id!;
-    let player1 = game.player1.username;
+    let player1 = game.player1;
     let player1Score = game.player1Score;
-    let player2Id = game.player2.id!;
-    let player2 = game.player2.username;
+    let player2 = game.player2;
     let player2Score = game.player2Score;
     let readonly = false;
 
-    if (token?.userId === game.player2.id) {
-
-      [player1Id, player2Id] = [player2Id, player1Id];
+    if (tokenUsername === game.player2) {
       [player1, player2] = [player2, player1];
       [player1Score, player2Score] = [player2Score, player1Score];
+    }
 
-    } else if (token?.userId !== game.player1.id && token?.userId !== game.player2.id) {
+    if (
+      (tokenUsername !== game.player1 && tokenUsername !== game.player2) ||
+      (tokenGameId && tokenGameId !== gameId)
+    ) {
       readonly = true;
     }
 
     return {
       id: game.id,
-      player1Id,
       player1,
       player1Score,
-      player2Id,
       player2,
       player2Score,
       readonly,
@@ -66,28 +62,20 @@ export class GameUsecase
       lastRoundId: game.rounds?.at(-1)?.id,
       lastRoundSeq: game.rounds?.at(-1)?.seq,
       endPlay: game.endPlay,
-      winnerPlayerId: game.winnerPlayer?.id,
+      winnerPlayer: game.winnerPlayer,
     };
   }
 
   public async newGame(input: NewGameInput): Promise<NewGameResult> {
-    const { token: { userId, username }, opponentUsername } = input;
+    const { token: { username }, opponentUsername } = input;
 
     if (opponentUsername === username) {
       throw new GameError(GameErrorCodes.NEW_GAME_WITH_ITSELF, 'Username cannot reference itself!');
     }
 
-    const opponentUser = await this.userRepo.getUserByUsername(opponentUsername);
-    if (!opponentUser) {
-      throw new GameError(GameErrorCodes.NOT_FOUND, 'Opponent not found!');
-    }
-
     const game = await this.repo.createGame({
-      player1: {
-        id: userId,
-        username: username,
-      } as users,
-      player2: opponentUser,
+      player1: username,
+      player2: opponentUsername,
       player1Score: 0,
       player2Score: 0,
     });
@@ -104,40 +92,36 @@ export class GameUsecase
     };
   }
 
-  public async listActiveGames(input: ListActiveGamesInput): Promise<ListActiveGamesResult> {
+  public async listGames(input: ListGamesInput): Promise<ListGamesResult> {
     const { token: { username } } = input;
 
-    const activeGames = await this.repo.listGamesByUsername(username, true);
+    const games = await this.repo.listGamesByUsername(username);
 
     const gameFmt: {
       id: number;
-      player1Id: number;
       player1: string;
       player1Score: number;
-      player2Id: number;
       player2: string;
       player2Score: number;
-      startPlay: Date;
-      endPlay: Date;
+      startPlay?: Date;
+      endPlay?: Date;
     }[] = [];
 
-    for (const gss of activeGames) {
+    for (const g of games) {
       gameFmt.push({
-        id: gss.id ?? 0,
-        player1Id: gss.player1?.id ?? 0,
-        player1: gss.player1?.username ?? '',
-        player1Score: gss.player1Score ?? 0,
-        player2Id: gss.player2?.id ?? 0,
-        player2: gss.player2?.username ?? '',
-        player2Score: gss.player2Score ?? 0,
-        startPlay: gss.startPlay ?? new Date(),
-        endPlay: gss.endPlay ?? new Date(),
+        id: g.id ?? 0,
+        player1: g.player1,
+        player1Score: g.player1Score,
+        player2: g.player2,
+        player2Score: g.player2Score,
+        startPlay: g.startPlay,
+        endPlay: g.endPlay,
       });
     }
 
     return {
+      gamesCount: gameFmt.length,
       games: gameFmt,
-      gamesCount: activeGames.length,
     };
   }
 }

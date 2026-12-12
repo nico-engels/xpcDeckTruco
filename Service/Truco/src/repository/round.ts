@@ -1,6 +1,5 @@
 import { BaseRepository } from "@app/repository/base-repository";
 import { games } from "@app/repository/game";
-import { users } from "@app/repository/user";
 import { turns } from "@app/repository/turn";
 
 export interface rounds {
@@ -10,9 +9,9 @@ export interface rounds {
   player1Cards: string;
   player2Cards: string;
   trumpCard: string;
-  starterPlayer: users;
+  starterPlayer: string;
   finished: boolean;
-  winnerPlayer?: users;
+  winnerPlayer?: string;
   score: number;
   turns: turns[];
 }
