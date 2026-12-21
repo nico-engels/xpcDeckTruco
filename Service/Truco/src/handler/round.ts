@@ -5,6 +5,7 @@ import { TypeOrmGameRepository } from '@app/repository/typeorm-game';
 import { TypeOrmRoundRepository } from '@app/repository/typeorm-round';
 import { PinoLogger } from '@app/util/logger';
 import { RoundUsecase } from '@app/usecase/round-usecase';
+import { RandomTrucoUsecase } from '@app/usecase/random-truco-usecase';
 
 export class RoundHandler
 {
@@ -12,7 +13,8 @@ export class RoundHandler
     const logger = new PinoLogger(req.log);
     const repo = new TypeOrmRoundRepository(logger);
     const gameRepo = new TypeOrmGameRepository(logger);
-    const usecase = new RoundUsecase(repo, gameRepo, logger);
+    const randomEngine = new RandomTrucoUsecase();
+    const usecase = new RoundUsecase(repo, gameRepo, randomEngine, logger);
     const controller = new RoundController(usecase, logger);
 
     await repo.initializeDbEngine();

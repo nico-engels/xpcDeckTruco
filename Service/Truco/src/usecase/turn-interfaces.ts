@@ -1,4 +1,4 @@
-import { coerce, Infer, number, object, optional, string } from 'superstruct';
+import { coerce, Infer, number, object, string } from 'superstruct';
 
 import { rounds } from '@app/repository/round';
 import { AppTokenSchema } from '@usecase/common-interfaces';

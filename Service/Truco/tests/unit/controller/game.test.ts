@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
@@ -35,10 +35,6 @@ describe('#unit controller // game', () => {
       json: jest.fn().mockReturnThis(),
       status: jest.fn().mockReturnThis(),
     } as unknown as jest.Mocked<Response>;
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   describe('info game', () => {
@@ -141,7 +137,7 @@ describe('#unit controller // game', () => {
           id: 7771,
           startRoundId: 67676,
           player1Cards: '3♦3♠3♥',
-          trumpCard: '4',
+          trumpCard: '4♠',
         },
         username: 'zap',
         opponentUsername: 'roger',
@@ -174,7 +170,7 @@ describe('#unit controller // game', () => {
       expect(mockLogger.error).not.toHaveBeenCalled();
     });
 
-    it('Should map creating a game with itself to conflict', async () => {
+    it('Should map creating a game with itself to bad request', async () => {
       const req = {
         headers: { username: 'anyone' },
         body: { opponentUsername: 'anyone' },
@@ -188,6 +184,22 @@ describe('#unit controller // game', () => {
 
       expect(res.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(res.json).toHaveBeenCalledWith({ status: 'error', data: { message: 'Username cannot reference itself!' }});
+      expect(res.end).toHaveBeenCalledTimes(1);
+    });
+
+    it('Should map not existing error codes to internal server error', async () => {
+      const req = {
+        headers: { username: 'anyone' },
+        body: { opponentUsername: 'anyone' },
+      } as unknown as Request;
+
+      mockGameUsecase.newGame.mockRejectedValue(
+        new GameError(15454687 as unknown as GameErrorCodes, 'Non existent!'),
+      );
+
+      await controller.newGame(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(StatusCodes.INTERNAL_SERVER_ERROR);
       expect(res.end).toHaveBeenCalledTimes(1);
     });
 
@@ -206,8 +218,8 @@ describe('#unit controller // game', () => {
     });
   });
 
-  describe('list active games', () => {
-    it('Should list active games successfully', async () => {
+  describe('list games', () => {
+    it('Should list games successfully', async () => {
       const result = {
         games: [
           {
@@ -242,6 +254,19 @@ describe('#unit controller // game', () => {
       });
       expect(res.end).toHaveBeenCalledTimes(1);
       expect(mockLogger.error).not.toHaveBeenCalled();
+    });
+
+    it('Should map others expection as internal server error', async () => {
+      const req = {
+        headers: { username: 'anyone' },
+      } as unknown as Request;
+
+      mockGameUsecase.listGames.mockRejectedValue(67);
+
+      await controller.listGames(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(StatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res.end).toHaveBeenCalledTimes(1);
     });
   });
 });

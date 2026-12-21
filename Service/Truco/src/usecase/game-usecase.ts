@@ -70,6 +70,7 @@ export class GameUsecase
     const { token: { username }, opponentUsername } = input;
 
     if (opponentUsername === username) {
+      this.logger.error(`new game with same user ${opponentUsername}`);
       throw new GameError(GameErrorCodes.NEW_GAME_WITH_ITSELF, 'Username cannot reference itself!');
     }
 
@@ -78,6 +79,7 @@ export class GameUsecase
       player2: opponentUsername,
       player1Score: 0,
       player2Score: 0,
+      startPlay: new Date(),
     });
 
     const round = await this.roundUsecase.newRound(game, 1);
@@ -109,13 +111,13 @@ export class GameUsecase
 
     for (const g of games) {
       gameFmt.push({
-        id: g.id ?? 0,
+        id: g.id!,
         player1: g.player1,
         player1Score: g.player1Score,
         player2: g.player2,
         player2Score: g.player2Score,
         startPlay: g.startPlay,
-        endPlay: g.endPlay,
+        ...g.endPlay && { endPlay: g.endPlay},
       });
     }
 

@@ -7,7 +7,7 @@ export interface games {
   player2: string;
   player1Score: number;
   player2Score: number;
-  startPlay?: Date;
+  startPlay: Date;
   lastPlay?: Date;
   endPlay?: Date;
   rounds?: rounds[];

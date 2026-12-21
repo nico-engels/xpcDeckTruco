@@ -14,6 +14,7 @@ import { chunkSubstr } from '@app/util';
 import { Logger } from '@app/util/logger';
 import { GameError } from '@usecase/game-usecase';
 import { GameErrorCodes } from '@usecase/game-interfaces';
+import { RandomTrucoUsecase } from '@usecase/random-truco-usecase';
 import { UsecaseError } from '@usecase/usecase-error';
 
 export class RoundError extends UsecaseError<RoundErrorCodes> {};
@@ -29,26 +30,9 @@ export class RoundUsecase
   constructor(
     private repo: RoundRepository,
     private gameRepo: GameRepository,
+    private randomUsecase: RandomTrucoUsecase,
     private logger: Logger,
   ) {}
-
-  private generateTrucoDeckCards(count: number) {
-    /*      Truco Paulista 40 cartas
-            4  5  6  7  Q  J  K  A  2  3
-        ♦   0  1  2  3  4  5  6  7  8  9
-        ♠  10 11 12 13 14 15 16 17 18 19
-        ♥  20 21 22 23 24 25 26 27 28 29
-        ♣  30 31 32 33 34 35 36 37 38 39
-    */
-    const cardsNumbers = new Set<number>();
-    while (cardsNumbers.size < count) cardsNumbers.add(Math.floor(Math.random() * 40));
-
-    const ranks: string[] = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3'];
-    const suits: string[] = ['♦', '♠', '♥', '♣'];
-
-    return Array.from(cardsNumbers)
-      .map(value => (ranks[value % 10] + suits[Math.floor(value / 10)]));
-  }
 
   private getActions() {
     return ['Gu', 'Ys', 'No', 'Tr', 'Sx', 'Nn', 'Tw'];
@@ -111,11 +95,11 @@ export class RoundUsecase
   }
 
   public async newRound(game: games, seq: number, nextStarterPlayer?: string): Promise<rounds> {
-    const cards: string[] = this.generateTrucoDeckCards(7);
+    const cards: string[] = this.randomUsecase.generateDeckCards(7);
 
-    const player1Cards = cards[0] + cards[1] + cards[2];
-    const player2Cards = cards[3] + cards[4] + cards[5];
-    const trumpCard = cards[6];
+    const player1Cards = cards.slice(0, 3).join('');
+    const player2Cards = cards.slice(3, 6).join('');
+    const trumpCard = cards.slice(6, 7).join('');
 
     const starterPlayer = nextStarterPlayer ??
       (Math.floor(Math.random() * 2) ? game.player1 : game.player2);

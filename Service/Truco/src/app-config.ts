@@ -1,4 +1,4 @@
-import { boolean, create, enums, Infer, number, object, optional, string } from "superstruct";
+import {create, enums, Infer, number, object } from "superstruct";
 
 export enum Persistence {
   none = 'none',

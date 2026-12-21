@@ -51,9 +51,7 @@ export class TypeOrmGameRepository extends GameRepository {
   }
 
   public async listGamesByUsername(username: string): Promise<games[]> {
-    let result: gamesModel[];
-
-    result = await this.dataSource.getRepository(gamesModel).find({
+    const result = await this.dataSource.getRepository(gamesModel).find({
       where: [{ player1: username }, { player2: username }],
     });
 

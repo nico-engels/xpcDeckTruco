@@ -2,10 +2,11 @@ import { Request, Response } from 'express';
 
 import { GameController } from '@app/controller/game';
 import { TypeOrmGameRepository } from '@app/repository/typeorm-game';
+import { TypeOrmRoundRepository } from '@app/repository/typeorm-round';
 import { PinoLogger } from '@app/util/logger';
 import { GameUsecase } from '@usecase/game-usecase';
-import { RoundUsecase } from '@app/usecase/round-usecase';
-import { TypeOrmRoundRepository } from '@app/repository/typeorm-round';
+import { RoundUsecase } from '@usecase/round-usecase';
+import { RandomTrucoUsecase } from '@usecase/random-truco-usecase';
 
 export class GameHandler
 {
@@ -13,7 +14,8 @@ export class GameHandler
     const logger = new PinoLogger(req.log);
     const repo = new TypeOrmGameRepository(logger);
     const roundRepo = new TypeOrmRoundRepository(logger);
-    const roundUsecase = new RoundUsecase(roundRepo, repo, logger);
+    const randomEngine = new RandomTrucoUsecase();
+    const roundUsecase = new RoundUsecase(roundRepo, repo, randomEngine, logger);
     const usecase = new GameUsecase(repo, roundUsecase, logger);
     const controller = new GameController(usecase, logger);
 
